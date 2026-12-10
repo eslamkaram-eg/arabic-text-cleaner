@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تنظيف النص العربي — أداة واحدة تعمل في المتصفح</title>
+<style>
+:root{--teal:#0f766e;--ink:#0d1f1d;--muted:#6b7c79;--line:#dbe6e4;--bg:#f6faf9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.7}
+header{background:linear-gradient(135deg,#0f1d1c,#134e4a);color:#fff;padding:22px 18px}
+header h1{margin:0;font-size:22px}
+header p{margin:6px 0 0;color:#a7c9c4;font-size:14px}
+main{max-width:1000px;margin:0 auto;padding:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+textarea{width:100%;min-height:190px;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:15px;font-family:inherit;background:#fcfefe;resize:vertical}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.opt{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:14px;cursor:pointer;background:#fbfdfd;user-select:none}
+.opt input{accent-color:var(--teal);width:16px;height:16px}
+.opt.on{background:#e8f3f1;border-color:#9fd3cb}
+button{border:0;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer;background:#e8f3f1;color:var(--teal)}
+button.primary{background:var(--teal);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.stats{display:flex;flex-wrap:wrap;gap:18px;margin-top:12px;font-size:14px;color:var(--muted)}
+.stats b{color:var(--ink);font-size:16px}
+footer{max-width:1000px;margin:0 auto;padding:0 18px 30px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>تنظيف النص العربي</h1>
+  <p>إزالة التشكيل والتطويل، توحيد الحروف والأرقام، وتنظيف المسافات — كله في المتصفح والنص مايطلعش من الجهاز.</p>
+</header>
+<main>
+  <div class="card">
+    <textarea id="inp" placeholder="الصق النص هنا…"></textarea>
+    <div class="opts" id="opts">
+      <label class="opt on"><input type="checkbox" id="oDiacritics" checked>إزالة التشكيل</label>
+      <label class="opt on"><input type="checkbox" id="oTatweel" checked>إزالة التطويل (ـ)</label>
+      <label class="opt"><input type="checkbox" id="oAlef">توحيد الألف (أ إ آ ← ا)</label>
+      <label class="opt"><input type="checkbox" id="oYaa">توحيد الياء (ى ← ي)</label>
+      <label class="opt"><input type="checkbox" id="oTaa">تاء مربوطة ← هاء</label>
+      <label class="opt on"><input type="checkbox" id="oDigits" checked>أرقام عربية ← إنجليزية</label>
+      <label class="opt on"><input type="checkbox" id="oSpaces" checked>تنظيف المسافات والترقيم</label>
+      <label class="opt"><input type="checkbox" id="oLines">حذف الأسطر الفارغة</label>
+    </div>
+    <div class="row">
+      <button class="primary" id="bRun">نظّف النص</button>
+      <button id="bCopy">انسخ الناتج</button>
+      <button id="bClear">فضّي</button>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <div class="card">
+    <textarea id="out" readonly placeholder="الناتج هيظهر هنا"></textarea>
+    <div class="stats" id="stats2"></div>
+  </div>
+</main>
+<footer>أداة واحدة، ملف واحد، من غير أي مكتبات. الكود: <a href="https://github.com/jamesronaldo4711-pixel/arabic-text-cleaner">github.com/jamesronaldo4711-pixel/arabic-text-cleaner</a></footer>
+<script>
+(function(){
+  "use strict";
+  var DIACRITICS=/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g;
+  var TATWEEL=/\u0640/g;
+  var AR_DIGITS=/[\u0660-\u0669\u06F0-\u06F9]/g;
+  function toLatin(d){var c=d.charCodeAt(0);if(c>=0x0660&&c<=0x0669)return String(c-0x0660);if(c>=0x06F0&&c<=0x06F9)return String(c-0x06F0);return d;}
+  function clean(text,o){
+    var t=text;
+    if(o.diacritics)t=t.replace(DIACRITICS,"");
+    if(o.tatweel)t=t.replace(TATWEEL,"");
+    if(o.alef)t=t.replace(/[\u0623\u0625\u0622]/g,"\u0627");
+    if(o.yaa)t=t.replace(/\u0649/g,"\u064A");
+    if(o.taa)t=t.replace(/\u0629/g,"\u0647");
+    if(o.digits)t=t.replace(AR_DIGITS,toLatin);
+    if(o.spaces){
+      t=t.replace(/[ \t\u00A0]+/g," ");
+      t=t.replace(/ +([،؛؟!.,:])/g,"$1");
+      t=t.replace(/([،؛؟!.,:])(?=[^\s\d])/g,"$1 ");
+      t=t.replace(/^[ \t]+|[ \t]+$/gm,"");
+    }
+    if(o.lines)t=t.replace(/\n{2,}/g,"\n");
+    return t;
+  }
+  function stats(t){
+    var words=t.trim()?t.trim().split(/\s+/).length:0;
+    var chars=t.replace(/\s/g,"").length;
+    var lines=t.trim()?t.split("\n").length:0;
+    return {words:words,chars:chars,lines:lines};
+  }
+  function render(el,s){
+    el.innerHTML="<span>كلمات: <b>"+s.words+"</b></span><span>حروف بدون مسافات: <b>"+s.chars+"</b></span><span>أسطر: <b>"+s.lines+"</b></span>";
+  }
+  var inp=document.getElementById("inp"),out=document.getElementById("out");
+  var ids=["oDiacritics","oTatweel","oAlef","oYaa","oTaa","oDigits","oSpaces","oLines"];
+  function opts(){var o={};ids.forEach(function(id){o[id.slice(1).toLowerCase()]=document.getElementById(id).checked;});return o;}
+  function syncLabels(){
+    ids.forEach(function(id){
+      var box=document.getElementById(id);
+      box.closest(".opt").classList.toggle("on",box.checked);
+    });
+  }
+  ids.forEach(function(id){document.getElementById(id).addEventListener("change",syncLabels);});
+  document.getElementById("bRun").addEventListener("click",function(){
+    var t=inp.value||"";
+    render(document.getElementById("stats"),stats(t));
+    var r=clean(t,opts());
+    out.value=r;
+    render(document.getElementById("stats2"),stats(r));
+  });
+  document.getElementById("bCopy").addEventListener("click",function(){
+    if(!out.value)return;
+    out.select();document.execCommand("copy");
+    window.getSelection().removeAllRanges();
+  });
+  document.getElementById("bClear").addEventListener("click",function(){inp.value="";out.value="";document.getElementById("stats").innerHTML="";document.getElementById("stats2").innerHTML="";});
+  syncLabels();
+  // exposed for the test page
+  window.__clean=clean; window.__stats=stats;
+})();
+</script>
+</body>
+</html>

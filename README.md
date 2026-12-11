@@ -2,7 +2,7 @@
 
 One page that cleans Arabic text before it goes anywhere: subtitles, product descriptions, translation memory, a spreadsheet.
 
-**Live:** https://jamesronaldo4711-pixel.github.io/arabic-text-cleaner/
+**Live:** https://eslamkaram-eg.github.io/arabic-text-cleaner/
 
 ## What it removes or fixes
 
